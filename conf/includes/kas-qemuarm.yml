@@ -1,0 +1,67 @@
+header:
+  version: 16
+
+# signers:
+#   YoctoBuildandRelease:
+#     fingerprint: 2AFB13F28FBBB0D1B9DAF63087EB3D32FB631AD9
+#     gpg_keyserver: keyserver.ubuntu.com
+
+machine: qemuarm64
+distro: nodistro
+
+defaults:
+  repos:
+      branch: master
+
+repos:
+  bitbake:
+    url: https://github.com/openembedded/bitbake.git
+    # signed: true
+    # allowed_signers:
+    #   - YoctoBuildandRelease
+    path: layers/bitbake
+    # this repo does not provide any layers
+    layers:
+      .: disabled
+  openembedded-core:
+    url: https://github.com/openembedded/openembedded-core.git
+    # signed: true
+    # allowed_signers:
+    #   - YoctoBuildandRelease
+    path: layers/openembedded-core
+    layers:
+      meta:
+  meta-rauc:
+    url: "https://github.com/rauc/meta-rauc.git"
+    branch: master
+    path: layers/meta-rauc
+  meta-rauc-community:
+    layers:
+      meta-rauc-qemuarm:
+
+target:
+  - core-image-minimal
+  - update-bundle
+
+local_conf_header:
+  meta-custom: |
+    # MACHINE
+    # ---
+    PREFERRED_PROVIDER_virtual/bootloader = "u-boot"
+
+    QB_DEFAULT_BIOS:qemuarm64 = "u-boot.bin"
+    QB_ROOTFS_OPT:qemuarm64 = "-drive id=disk0,file=@ROOTFS@,if=none,format=qcow2 -device virtio-blk-device,drive=disk0"
+    QB_OPT_APPEND:qemuarm64 += " -drive if=pflash,format=raw,index=1,file=${TMPDIR}/deploy/images/${MACHINE}/bootenv.img"
+    QB_MEM:qemuarm64 = "-m 3G"
+
+    # DISTRO
+    # ---
+    DISTRO_FEATURES:append = " rauc"
+    INIT_MANAGER = "systemd"
+
+    PREFERRED_RPROVIDER_u-boot-default-env = "libubootenv"
+
+    # IMAGE
+    # ---
+    EXTRA_IMAGE_FEATURES += "allow-empty-password allow-root-login empty-root-password"
+    EXTRA_IMAGE_FEATURES += "ssh-server-openssh"
